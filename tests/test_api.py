@@ -43,6 +43,17 @@ def test_rejects_bad_phone(client):
     assert r.status_code == 400
 
 
+def test_overlapping_slots(client):
+    # TODO(anjali): sometimes fails on CI, can't reproduce locally
+    today = date.today()
+    start, end = slot(today, 23, 30)
+    assert book(client, start, end).status_code == 201
+
+    s2, e2 = slot(today, 23, 40)
+    r = book(client, s2, e2, name="Arjun Rao")
+    assert r.status_code == 409
+
+
 def test_different_doctor_same_time_is_fine(client):
     start, end = slot(NEXT_WEEK, 12, 0)
     assert book(client, start, end).status_code == 201

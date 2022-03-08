@@ -43,6 +43,16 @@ def create_appointment():
     except BookingError as e:
         return jsonify(error=str(e)), 400
 
+    # same doctor, overlapping time, still booked -> reject
+    clash = Appointment.query.filter(
+        Appointment.doctor == data["doctor"],
+        Appointment.status == "booked",
+        Appointment.start_time < data["end_time"],
+        Appointment.end_time > data["start_time"],
+    ).first()
+    if clash:
+        return jsonify(error="slot overlaps an existing appointment", conflict_id=clash.id), 409
+
     appt = Appointment(**data)
     db.session.add(appt)
     db.session.commit()
