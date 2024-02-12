@@ -10,7 +10,7 @@ echo "Deploying CareSlot to $SERVER ..."
 
 ssh -i $KEY -o StrictHostKeyChecking=no ubuntu@$SERVER << 'EOF'
   cd /home/ubuntu/careslot-api
-  git pull origin master
+  git pull origin main
   source venv/bin/activate
   pip install -r requirements.txt
   sudo systemctl restart careslot
