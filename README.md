@@ -1,3 +1,11 @@
+# CareSlot API
+
+> **Nov 2026 – read this first.** Deployment is moving from `deploy.sh` to GitHub Actions.
+> Before touching anything to do with CI, deploys or servers, read the
+> **"CareSlot API – CI/CD Migration Specification"** in Google Docs
+> (Engineering → CareSlot). The current process is in the
+> **"CareSlot Release Runbook"** doc in the same folder.
+
 [![Build Status](https://travis-ci.com/sunrise-clinic/careslot-api.svg?branch=master)](https://travis-ci.com/sunrise-clinic/careslot-api)
 
 Appointment booking API for Sunrise Family Clinic. Used by the front desk app and the
