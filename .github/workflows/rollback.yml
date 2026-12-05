@@ -1,0 +1,71 @@
+name: Rollback production
+
+# Spec R12: put production back on a known-good image in minutes, no SSH.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Full commit SHA to roll back to. Leave empty for the previous production release."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: Roll back production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production # same approval rule and secrets as a normal deploy
+    concurrency:
+      group: deploy-production # never runs at the same time as a deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: careslot
+          POSTGRES_PASSWORD: careslot
+          POSTGRES_DB: careslot
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U careslot" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      TARGET: ${{ inputs.target || 'production-previous' }}
+      APP_ENV: ${{ vars.APP_ENV }}
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+      DATABASE_URL: postgresql://careslot:careslot@localhost:5432/careslot
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate input and set image name
+        run: |
+          if [[ ! "$TARGET" =~ ^([0-9a-f]{40}|production-previous)$ ]]; then
+            echo "::error::target must be a full 40-character commit SHA"
+            exit 1
+          fi
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull rollback target
+        run: docker pull "$IMAGE:$TARGET"
+
+      - name: Smoke test the rollback target
+        run: bash scripts/smoke_test.sh "$IMAGE:$TARGET"
+
+      - name: Point production at the rollback target
+        run: |
+          revision=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$IMAGE:$TARGET")
+          docker tag "$IMAGE:$TARGET" "$IMAGE:production"
+          docker push "$IMAGE:production"
+          echo "### Rolled back: production is now running \`$revision\`" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,2 @@
+# Test-only dependencies. Not installed in the container image.
+pytest==9.2.0

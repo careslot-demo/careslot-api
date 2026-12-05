@@ -24,6 +24,11 @@ def test_ping(client):
     assert client.get("/ping").data == b"pong"
 
 
+def test_health_and_ready(client):
+    assert client.get("/health").get_json()["status"] == "ok"
+    assert client.get("/ready").get_json() == {"status": "ready", "database": "up"}
+
+
 def test_create_and_list(client):
     start, end = slot(NEXT_WEEK, 10, 0)
     r = book(client, start, end)
