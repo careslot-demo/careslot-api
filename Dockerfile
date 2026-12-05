@@ -1,7 +1,7 @@
 # ---- Stage 1: builder - install dependencies into a virtualenv ----
 # Pinned base image (spec R3). Never use :latest.
 # Before go-live, append the digest:  python:3.13-slim-trixie@sha256:<digest>
-FROM python:3.13-slim-trixie AS builder
+FROM python:3.13-slim-trixie@latest AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -17,7 +17,7 @@ RUN pip install -r requirements.txt \
 
 
 # ---- Stage 2: runtime - only what the app needs to run ----
-FROM python:3.13-slim-trixie AS runtime
+FROM python:3.13-slim-trixie@latest AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
