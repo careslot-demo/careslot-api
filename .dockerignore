@@ -1,0 +1,13 @@
+.git
+.github
+tests
+scripts
+venv
+.venv
+*.pyc
+.pytest_cache
+.env
+*.pem
+*.enc
+Dockerfile
+README.md

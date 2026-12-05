@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
+from sqlalchemy import text
 
 from careslot import db
 from careslot.booking import BookingError, parse_booking
@@ -12,6 +13,24 @@ bp = Blueprint("api", __name__)
 @bp.get("/ping")
 def ping():
     return "pong"
+
+
+@bp.get("/health")
+def health():
+    # Liveness: the process is up. Used by the Docker HEALTHCHECK.
+    # Returns the git SHA so we can see exactly which build is running.
+    return jsonify(status="ok", version=current_app.config["APP_VERSION"])
+
+
+@bp.get("/ready")
+def ready():
+    # Readiness: we can actually reach the database.
+    try:
+        db.session.execute(text("SELECT 1"))
+    except Exception as exc:
+        current_app.logger.warning("readiness check failed: %s", type(exc).__name__)
+        return jsonify(status="unavailable", database="down"), 503
+    return jsonify(status="ready", database="up")
 
 
 @bp.get("/appointments")
